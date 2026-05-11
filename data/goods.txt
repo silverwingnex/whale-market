@@ -1,0 +1,5 @@
+goods_id,name,price,stock,seller_id,is_active
+1,『C Primer Plus』中文版,6999,10,2,1
+2,机械键盘青轴,29900,5,2,1
+3,27寸4K显示器,199900,3,3,1
+4,USB-C扩展坞,12900,20,3,1

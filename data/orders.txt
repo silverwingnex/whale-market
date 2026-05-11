@@ -1,0 +1,3 @@
+order_id,buyer_id,goods_id,quantity,total_price,status,order_time
+1,3,1,1,6999,2,2026-05-10 10:30:00
+2,2,4,2,25800,1,2026-05-10 11:00:00

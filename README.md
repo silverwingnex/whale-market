@@ -4,6 +4,8 @@
 
 一个面向 C 语言初学者的命令行交易系统教学项目，模拟了**多用户 B2C 电商平台**的核心业务流程：用户注册登录、商品管理、下单支付、订单生命周期管理。
 
+**参考项目 https://github.com/201220014/WhaleMarket**
+
 ---
 
 ## 目录
@@ -23,9 +25,9 @@
 
 ```bash
 # 1. 进入项目
-cd ~/projects/whale market
+cd ~/whale market(可自定义路径及名称)
 
-# 2. 编译并初始化测试数据（一键到位）
+# 2. 编译并初始化测试数据
 make test
 
 # 3. 测试账号
@@ -70,7 +72,7 @@ whale market/
 
 对初学者来说的好处：
 - 没有链接错误（`undefined reference`）
-- 不用写 CMakeLists.txt 或处理多文件编译
+- 不用写 CMakeLists.txt 或处理多文件编译，makefile不会写可以寻求ai帮助
 - 一个 `gcc` 命令就能编译
 - 模块依然清晰分离（按头文件划分）
 
@@ -178,7 +180,8 @@ gcc -std=c99 -Wall -Wextra -I include/whale_space \
 user_id,username,password,role,is_active
 1,admin,admin123,1,1
 2,alice,pass1234,0,1
-3,bob,pass5678,0,1
+3,bob,pass5678,0,0
+4,testuser1,test123,0,1
 ```
 
 | 字段 | 类型 | 约束 |
@@ -271,7 +274,7 @@ make run
 
 ## 项目维护指南
 
-### 给助教/维护者的检查清单
+### 给维护者的检查清单
 
 每次提交代码前检查：
 
@@ -328,28 +331,10 @@ make distclean   # 清除数据文件和二进制
 make test        # 重建示例数据
 ```
 
-### 使用 Git 管理
-
-```bash
-# 初始化
-git init
-git add -A
-git commit -m "init: WhaleMarket v1.0"
-
-# .gitignore 建议
-echo "bin/" > .gitignore
-echo "data/" >> .gitignore
-echo "*.o" >> .gitignore
-echo "*.tmp" >> .gitignore
-```
-
 ---
 
-## 设计决策
-
-详细设计决策请参阅 [NOTES.md](NOTES.md) 的"教学要点"和"常见陷阱"章节。
-
-核心设计哲学：
+## 设计特点：
+> "Two-file libraries: one header + one implementation. But the implementation file is just the header with #define IMPLEMENTATION. Drop it in your project. Done."  --Sean Barrett
 - **C99 标准**：跨平台兼容，不依赖 C11+ 特性
 - **零动态内存**：避开 malloc/free 的复杂性，专注于逻辑
 - **CSV 文本文件**：可读可编辑，便于调试和教学检查
@@ -357,5 +342,5 @@ echo "*.tmp" >> .gitignore
 
 ---
 
-> 本项目仅用于教学目的。请勿用于生产环境。
-> 版本: v1.0 | 最后更新: 2026-05-11
+> 本项目仅用于教学目的。请勿用于生产环境。  
+> 2026-05-11

@@ -265,7 +265,7 @@ void goods_list_by_seller(int seller_id)
  * @keyword:  搜索关键字（子串匹配，不区分大小写）
  * @return:   匹配数量
  *
- * ⚠️ 大小写不敏感：C 标准库 tolower() 逐个字符转换比较
+ *   大小写不敏感：C 标准库 tolower() 逐个字符转换比较
  */
 int goods_search(const char *keyword)
 {

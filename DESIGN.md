@@ -1,6 +1,5 @@
 # WhaleMarket — 命令行交易平台 设计文档
-
-> 版本: 1.0  
+ 
 > 语言标准: C99  
 > 存储: CSV 文本文件  
 > 内存: 纯静态数组，无动态分配
@@ -35,7 +34,6 @@ typedef struct {
 } User;
 
 User users[MAX_USERS];       // 全局数组，空闲槽位 user_id == 0
-int   user_count;            // 当前有效用户数
 ```
 
 ### 1.2 商品 (Goods)
@@ -63,7 +61,6 @@ typedef struct {
 } Goods;
 
 Goods goods[MAX_GOODS];      // 全局数组
-int   goods_count;
 ```
 
 ### 1.3 订单 (Order)
@@ -103,7 +100,6 @@ typedef struct {
 } Order;
 
 Order orders[MAX_ORDERS];   // 全局数组
-int   order_count;
 ```
 
 ### 1.4 全局常量汇总
@@ -194,7 +190,7 @@ order_id,buyer_id,goods_id,quantity,total_price,status,order_time
 
 ## 三、模块接口设计
 
-按功能划分模块，每个模块以 `whale_xxx.h` 声明、`whale_xxx.c` 实现。
+按功能划分模块，本项目采用 `.h-only` 单文件头文件库架构——声明与实现都在同一个头文件中，通过 `#ifdef WHALE_IMPLEMENTATION` 控制实现部分是否编译。
 
 ### 3.1 核心类型模块 (whale_types.h)
 
@@ -236,52 +232,58 @@ int file_save_all(const char *data_dir);
 ### 3.3 用户管理模块 (whale_user.h)
 
 ```c
-/* 用户注册：检查重名、槽位、密码合法性；插入 users 数组 */
-int user_register(const char *username, const char *password, int role);
+/* 根据 user_id 查找用户，返回数组索引，未找到返回 -1 */
+int  user_find_by_id(int user_id);
+
+/* 根据 username 查找用户，返回数组索引，未找到返回 -1 */
+int  user_find_by_name(const char *username);
+
+/* 查找一个空闲的数组槽位，满员返回 -1 */
+int  user_find_slot(void);
 
 /* 用户登录：验证用户名密码，返回 user_id（>0）或错误码 */
-int user_login(const char *username, const char *password);
+int  user_login(const char *username, const char *password);
 
-/* 根据 user_id 查找用户指针，未找到返回 NULL */
-User* user_find_by_id(int user_id);
-
-/* 根据 username 查找用户指针，未找到返回 NULL */
-User* user_find_by_name(const char *username);
-
-/* 禁用/启用用户（仅管理员可调用） */
-int user_set_active(int user_id, int is_active);
-
-/* 获取当前用户数 */
-int user_get_count(void);
+/* 用户注册：检查重名、槽位、密码合法性；插入 users 数组 */
+int  user_register(const char *username, const char *password, int role);
 
 /* 列出所有活跃用户（输出到控制台） */
-int user_list_all(void);
+void user_list_all(void);
+
+/* 禁用/启用用户（仅管理员可调用，不能操作自己） */
+int  user_set_active(int user_id, int is_active);
 ```
 
 ### 3.4 商品管理模块 (whale_goods.h)
 
 ```c
+/* 根据 goods_id 查找商品，返回数组索引，未找到返回 -1 */
+int  goods_find_by_id(int goods_id);
+
+/* 查找一个空闲的数组槽位，满员返回 -1 */
+int  goods_find_slot(void);
+
 /* 添加商品（seller_id 为当前登录用户） */
-int goods_add(const char *name, int price, int stock, int seller_id);
+int  goods_add(const char *name, int price, int stock, int seller_id);
 
 /* 下架商品（软删除，仅卖家或管理员可操作） */
-int goods_remove(int goods_id, int operator_id);
+int  goods_remove(int goods_id, int operator_id);
 
 /* 修改商品信息（名称/价格/库存，仅卖家或管理员） */
-int goods_modify(int goods_id, int operator_id,
-                 const char *new_name, int new_price, int new_stock);
-
-/* 根据 goods_id 查找商品指针 */
-Goods* goods_find_by_id(int goods_id);
-
-/* 按卖家列出商品 */
-int goods_list_by_seller(int seller_id);
+int  goods_modify(int goods_id, int operator_id,
+                  const char *new_name, int new_price, int new_stock);
 
 /* 列出所有上架商品（供买方浏览） */
-int goods_list_available(void);
+void goods_list_available(void);
+
+/* 列出所有商品（含下架，仅管理员可见） */
+void goods_list_all(void);
+
+/* 按卖家列出商品 */
+void goods_list_by_seller(int seller_id);
 
 /* 搜索商品（按名称模糊匹配，仅上架商品） */
-int goods_search(const char *keyword);
+int  goods_search(const char *keyword);
 ```
 
 ### 3.5 订单管理模块 (whale_order.h)
@@ -293,74 +295,62 @@ int order_create(int buyer_id, int goods_id, int quantity);
 /* 支付订单（买家确认支付，状态 PENDING → PAID） */
 int order_pay(int order_id, int buyer_id);
 
+/* 确认收货（买家操作，SHIPPED/PAID → COMPLETED） */
+int order_complete(int order_id, int buyer_id);
+
 /* 取消订单（仅 PENDING 状态可取消，恢复库存） */
 int order_cancel(int order_id, int buyer_id);
 
-/* 发货（仅管理员/卖家操作，PAID → SHIPPED） */
-int order_ship(int order_id, int operator_id);
+/* 根据 order_id 查找订单在数组中的下标 */
+int order_find_by_id(int order_id);
 
-/* 确认收货（买家操作，SHIPPED → COMPLETED） */
-int order_confirm(int order_id, int buyer_id);
-
-/* 根据 order_id 查找订单指针 */
-Order* order_find_by_id(int order_id);
+/* 查找一个空闲的数组槽位 */
+int order_find_slot(void);
 
 /* 列出某用户的所有订单（买家看到的"我的订单"） */
-int order_list_by_buyer(int buyer_id);
-
-/* 列出某卖家的所有相关订单 */
-int order_list_by_seller(int seller_id);
+void order_list_by_buyer(int buyer_id);
 
 /* 列出所有订单（仅管理员） */
-int order_list_all(void);
+void order_list_all(void);
 ```
 
 ### 3.6 工具模块 (whale_util.h)
 
 ```c
+/* 安全字符串复制：dst 始终 \0 结尾，截断返回 ERR_INVALID_PARAM */
+int  util_strcpy_safe(char *dst, const char *src, size_t dst_size);
+
+/* 检查用户名：1-31 字符，字母/数字/下划线，首位不能是数字 */
+int  util_str_is_valid_username(const char *name);
+
+/* 检查密码：6-31 可见 ASCII 字符 */
+int  util_str_is_valid_password(const char *pwd);
+
+/* 检查商品名：1-63 可见字符，不含逗号 */
+int  util_str_is_valid_goods_name(const char *name);
+
 /* 获取当前时间字符串 "YYYY-MM-DD HH:MM:SS" */
-void util_get_time_str(char *buf, size_t buf_size);
+char* util_get_time_str(char *buf);
 
-/* 安全的字符串拷贝（带 NUL 终止保证） */
-void util_strncpy_safe(char *dst, const char *src, size_t dst_size);
-
-/* 裁剪字符串首尾空白符 */
-void util_trim(char *str);
-
-/* 检查字符串是否只包含字母/数字/下划线 */
-int util_is_alnum_underscore(const char *str);
-
-/* 暂停并等待用户按 Enter（用于分页显示） */
-void util_pause(void);
-
-/* 清屏（跨平台：ANSI 转义序列） */
-void util_clear_screen(void);
+/* 将价格从"分"转为元字符串，如 19900 → "199.00" */
+char* util_price_to_str(int price_cents, char *buf);
 ```
 
 ### 3.7 菜单 / UI 模块 (whale_menu.h)
 
 ```c
-/* 入口：显示欢迎页并进入登录/注册循环 */
-void menu_welcome(void);
-
-/* 主菜单（登录后根据角色显示不同选项） */
-void menu_main(int user_id);
-
-/* 管理员子菜单 */
-void menu_admin(int user_id);
-
-/* 买家子菜单 */
-void menu_buyer(int user_id);
-
-/* 卖家子菜单 */
-void menu_seller(int user_id);
+/* 入口：主循环，内部分发未登录/买家/卖家/管理员菜单 */
+void main_loop(void);
 ```
 
 ### 3.8 主程序入口 (main.c)
 
 ```c
-/* main() 调用 file_load_all() 初始化，然后 menu_welcome() 进入循环；
- * 程序退出前调用 file_save_all() 持久化。
+/* main()
+ * 1. 解析数据目录参数（默认 "data"）
+ * 2. 调用 file_load_all() 加载数据
+ * 3. 调用 main_loop() 进入主菜单循环
+ * 4. 程序退出前调用 file_save_all() 持久化
  */
 int main(int argc, char *argv[]);
 ```
@@ -617,9 +607,7 @@ typedef enum {
 
 ---
 
-### 6.4 附：ID 范围与数组容量的关系
-
-有读者可能会问：user_id 范围为什么是 1–20（而不是更大）？
+### 6.4 ID 范围与数组容量的关系
 
 - `MAX_USERS = 20` 是数组的物理容量，user_id 本质上是数组的「逻辑索引」。既然数组最多放 20 人，ID 上限也应设为 20，这样 user_id 可以直接用作数组下标（`users[user_id - 1]`），或者至少让范围与容量直观对应，避免混淆。
 - 如果设为 1–9999 会给读者以「系统支持 9999 个用户」的错觉，但实际上 `users[20]` 只存得下 20 个。要么扩容数组（改变 MAX_USERS），要么缩小 ID 范围——对于教学项目，让 ID 范围等于数组容量是最直观的做法。

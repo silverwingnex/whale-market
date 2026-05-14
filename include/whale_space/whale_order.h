@@ -35,11 +35,9 @@ int  order_find_by_id(int order_id);
 int  order_find_slot(void);
 int  order_create(int buyer_id, int goods_id, int quantity);
 int  order_pay(int order_id, int buyer_id);
-int  order_ship(int order_id, int seller_id);
 int  order_complete(int order_id, int buyer_id);
 int  order_cancel(int order_id, int buyer_id);
 void order_list_by_buyer(int buyer_id);
-void order_list_by_seller(int seller_id);
 void order_list_all(void);
 
 /* ============================================================
@@ -98,7 +96,7 @@ int order_find_slot(void)
  *   5. 减库存
  *   6. 创建订单记录
  *
- * ⚠️ 坑：如果订单创建后保存失败，库存已经减少了。
+ *    坑：如果订单创建后保存失败，库存已经减少了。
  *    教学项目中简化处理——不实现完整回滚。
  */
 int order_create(int buyer_id, int goods_id, int quantity)
@@ -175,38 +173,6 @@ int order_pay(int order_id, int buyer_id)
         return ERR_ORDER_INVALID_STATUS;
 
     orders[idx].status = ORDER_PAID;
-    return ERR_SUCCESS;
-}
-
-/* ---------- order_ship ----------
- * 发货（卖家调用）
- * @order_id:  订单 ID
- * @seller_id: 卖家 ID（验证商品所有权）
- * @return:    ERR_SUCCESS 或错误码
- */
-int order_ship(int order_id, int seller_id)
-{
-    int idx = order_find_by_id(order_id);
-    if (idx < 0)
-        return ERR_ORDER_NOT_FOUND;
-
-    /* 验证卖家是否是该商品的所有者（或管理员） */
-    int logged_user_idx = user_find_by_id(seller_id);
-    if (logged_user_idx < 0)
-        return ERR_USER_NOT_FOUND;
-
-    int g_idx = goods_find_by_id(orders[idx].goods_id);
-    if (g_idx < 0)
-        return ERR_GOODS_NOT_FOUND;
-
-    /* 非管理员且不是商品卖家 → 无权限 */
-    if (users[logged_user_idx].role != 1 && goods[g_idx].seller_id != seller_id)
-        return ERR_PERMISSION_DENIED;
-
-    if (orders[idx].status != ORDER_PAID)
-        return ERR_ORDER_INVALID_STATUS;
-
-    orders[idx].status = ORDER_SHIPPED;
     return ERR_SUCCESS;
 }
 
@@ -301,39 +267,6 @@ void order_list_by_buyer(int buyer_id)
     for (int i = 0; i < MAX_ORDERS; i++) {
         if (orders[i].order_id == 0 || orders[i].buyer_id != buyer_id)
             continue;
-        print_order_row(i);
-        count++;
-    }
-
-    printf("└─────────┴─────────┴─────────────────────────┴──────┴──────────┴──────────┴─────────────────────┘\n");
-
-    if (count == 0)
-        printf("  暂无订单\n");
-    else
-        printf("  共 %d 笔订单\n", count);
-}
-
-/* ---------- order_list_by_seller ----------
- * 列出某卖家收到的所有订单
- * 通过 goods 表找到该卖家的商品，再找对应订单
- */
-void order_list_by_seller(int seller_id)
-{
-    int count = 0;
-
-    printf("┌─────────┬─────────┬─────────────────────────┬──────┬──────────┬──────────┬─────────────────────┐\n");
-    printf("│ 订单ID  │ 买家ID  │ 商品名                  │ 数量 │ 总价(元) │ 状态     │ 下单时间            │\n");
-    printf("├─────────┼─────────┼─────────────────────────┼──────┼──────────┼──────────┼─────────────────────┤\n");
-
-    for (int i = 0; i < MAX_ORDERS; i++) {
-        if (orders[i].order_id == 0)
-            continue;
-
-        /* 检查该订单的商品是否属于该卖家 */
-        int g_idx = goods_find_by_id(orders[i].goods_id);
-        if (g_idx < 0 || goods[g_idx].seller_id != seller_id)
-            continue;
-
         print_order_row(i);
         count++;
     }

@@ -4,7 +4,7 @@
  * ── 启动流程 ──
  * 1. 初始化全局数组（清零）
  * 2. 解析命令行参数获取数据目录
- * 3. 加载数据文件
+ * 3. 加载数
  * 4. 进入主菜单循环
  * 5. 退出时自动保存
  *
@@ -21,13 +21,13 @@
 #include "whale_menu.h"
 
 /* ============================================================
- * 全局变量定义
+ * 全局变量定义(试探性定义，自动退化为普通声明，不分配存储，可以不写，就是让读者看看)
  * ============================================================ */
 
 User  users[MAX_USERS];
 Goods goods[MAX_GOODS];
 Order orders[MAX_ORDERS];
-int   g_current_user = 0;
+int   g_current_user;
 char  g_data_dir[256] = "data";
 
 /* ============================================================
@@ -36,11 +36,6 @@ char  g_data_dir[256] = "data";
 
 int main(int argc, char *argv[])
 {
-    /* 清零全局数组 */
-    memset(users,  0, sizeof(users));
-    memset(goods,  0, sizeof(goods));
-    memset(orders, 0, sizeof(orders));
-
     /* 解析数据目录参数 */
     if (argc >= 2) {
         util_strcpy_safe(g_data_dir, argv[1], sizeof(g_data_dir));

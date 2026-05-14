@@ -21,17 +21,11 @@
  * 函数声明
  * ============================================================ */
 
-int   util_input_str(char *buf, size_t size, const char *prompt);
-int   util_input_int(int *out, const char *prompt);
-int   util_input_int_range(int *out, const char *prompt, int min, int max);
-int   util_confirm(const char *prompt);
 int   util_strcpy_safe(char *dst, const char *src, size_t dst_size);
 int   util_str_is_valid_username(const char *name);
 int   util_str_is_valid_password(const char *pwd);
 int   util_str_is_valid_goods_name(const char *name);
 char* util_get_time_str(char *buf);
-void  util_clear_stdin(void);
-void  util_pause(void);
 char* util_price_to_str(int price_cents, char *buf);
 
 /* ============================================================
@@ -39,101 +33,10 @@ char* util_price_to_str(int price_cents, char *buf);
  * ============================================================ */
 #ifdef WHALE_IMPLEMENTATION
 
-/* ---------- util_input_str ----------
- * 安全读取一行字符串
- *
- * ⚠️ 关键点：fgets 会保留换行符，必须手动去掉。
- *    如果输入超过 size-1，fgets 不读到换行，需要清空 stdin。
- *
- * 测试用例：
- *   输入 "hello\n"      → buf = "hello", return SUCCESS
- *   输入 "ABCD...123" (31 chars) → buf = full, 无换行, 清stdin
- *   输入 Ctrl+D        → buf = "", return ERR_UNKNOWN, feof(stdin)=1
- */
-int util_input_str(char *buf, size_t size, const char *prompt)
-{
-    if (buf == NULL || size == 0)
-        return ERR_NULL_POINTER;
-
-    if (prompt != NULL)
-        fputs(prompt, stdout);
-
-    if (fgets(buf, (int)size, stdin) == NULL) {
-        /* EOF 或读取错误 */
-        buf[0] = '\0';
-        clearerr(stdin);
-        return feof(stdin) ? ERR_UNKNOWN : ERR_FILE_READ;
-    }
-
-    /* 去除末尾换行符：fgets 保留换行符 */
-    size_t len = strlen(buf);
-    if (len > 0 && buf[len - 1] == '\n') {
-        buf[len - 1] = '\0';
-    } else {
-        /* 输入过长被截断，清空 stdin 残留 */
-        util_clear_stdin();
-    }
-
-    return ERR_SUCCESS;
-}
-
-/* ---------- util_input_int ----------
- * 读取一行并用 sscanf 解析整数
- * 最多重试 3 次
- */
-int util_input_int(int *out, const char *prompt)
-{
-    char line[32];
-    int ret;
-    int attempts = 3;
-
-    while (attempts-- > 0) {
-        ret = util_input_str(line, sizeof(line), prompt);
-        if (ret != ERR_SUCCESS)
-            return ret;
-
-        if (sscanf(line, "%d", out) == 1)
-            return ERR_SUCCESS;
-
-        printf("  输入无效，请输入一个整数（剩余 %d 次）\n", attempts);
-    }
-
-    return ERR_INVALID_PARAM;
-}
-
-/* ---------- util_input_int_range ----------
- * 读取指定范围内的整数
- */
-int util_input_int_range(int *out, const char *prompt, int min, int max)
-{
-    int ret = util_input_int(out, prompt);
-    if (ret != ERR_SUCCESS)
-        return ret;
-
-    if (*out < min || *out > max) {
-        printf("  输入超出范围 [%d, %d]\n", min, max);
-        return ERR_INVALID_PARAM;
-    }
-
-    return ERR_SUCCESS;
-}
-
-/* ---------- util_confirm ----------
- * y/n 确认
- */
-int util_confirm(const char *prompt)
-{
-    char buf[8];
-    if (util_input_str(buf, sizeof(buf), prompt) != ERR_SUCCESS)
-        return 0;
-
-    return (buf[0] == 'y' || buf[0] == 'Y');
-}
-
 /* ---------- util_strcpy_safe ----------
  * 安全字符串复制：始终 \0 结尾，截断返回错误
  *
- * ⚠️ 坑：strncpy(dst, src, n) 在 src 长度 ≥ n 时不加 \0！
+ *    坑：strncpy(dst, src, n) 在 src 长度 ≥ n 时不加 \0！
  *    本函数强制 dst[dst_size-1] = '\0'
  */
 int util_strcpy_safe(char *dst, const char *src, size_t dst_size)
@@ -236,28 +139,6 @@ char* util_get_time_str(char *buf)
 
     strftime(buf, TIME_STR_LEN, "%Y-%m-%d %H:%M:%S", tm_local);
     return buf;
-}
-
-/* ---------- util_clear_stdin ----------
- * 清空标准输入缓冲区
- *
- * 场景：fgets 截断后，残留字符会污染下一次输入
- */
-void util_clear_stdin(void)
-{
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF)
-        ;
-}
-
-/* ---------- util_pause ----------
- * 按任意键继续
- */
-void util_pause(void)
-{
-    printf("\n按 Enter 键继续...");
-    while (getchar() != '\n' && getchar() != EOF)
-        ;
 }
 
 /* ---------- util_price_to_str ----------
